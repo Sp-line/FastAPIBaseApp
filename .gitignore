@@ -14,7 +14,6 @@ ENV/
 env.bak/
 venv.bak/
 __pypackages__/
-.python-version
 .pdm-python
 .pdm-build/
 
