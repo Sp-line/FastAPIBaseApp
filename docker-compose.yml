@@ -4,8 +4,13 @@ services:
     container_name: pg_db
     env_file:
       - app/.env
+    environment:
+      POSTGRES_DB: ${APP_CONFIG__DB__NAME}
+      POSTGRES_USER: ${APP_CONFIG__DB__USER}
+      POSTGRES_PASSWORD: ${APP_CONFIG__DB__PASSWORD}
+      POSTGRES_PORT: ${APP_CONFIG__DB__PORT:-5432}
     ports:
-      - "5432:5432"
+      - "${APP_CONFIG__DB__PORT:-5432}:5432"
     volumes:
       - pg_data_storage:/var/lib/postgresql
 
