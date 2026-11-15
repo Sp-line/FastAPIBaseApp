@@ -1,7 +1,40 @@
 services:
-  pg:
+  api:
+    container_name: base_api
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+      - app/.env
+    environment:
+      - APP_CONFIG__DB__HOST=db
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrations:
+        condition: service_completed_successfully
+    command: [ "uv", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload" ]
+    develop:
+      watch:
+        - action: sync
+          path: ./app
+          target: /app/app
+        - action: rebuild
+          path: ./uv.lock
+        - action: rebuild
+          path: ./pyproject.toml
+    healthcheck:
+      test: [ "CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  db:
     image: postgres:18
-    container_name: pg_db
+    container_name: base_db
     env_file:
       - app/.env
     environment:
@@ -13,6 +46,23 @@ services:
       - "${APP_CONFIG__DB__PORT:-5432}:5432"
     volumes:
       - pg_data_storage:/var/lib/postgresql
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB" ]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+
+  migrations:
+    build: .
+    env_file:
+      - app/.env
+    environment:
+      - APP_CONFIG__DB__HOST=db
+    depends_on:
+      db:
+        condition: service_healthy
+    command: [ "uv", "run", "--no-dev", "alembic", "-c", "app/alembic.ini", "upgrade", "head" ]
+    restart: "no"
 
 volumes:
   pg_data_storage:
