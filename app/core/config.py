@@ -1,5 +1,6 @@
 from enum import StrEnum
 from enum import auto
+from typing import Literal
 
 from pydantic import BaseModel
 from pydantic import HttpUrl
@@ -11,8 +12,13 @@ from pydantic_settings import SettingsConfigDict
 
 
 class RunConfig(BaseModel):
+    scheme: Literal["http", "https"] = "http"
     host: str = "0.0.0.0"  # noqa: S104
     port: int = 8000
+
+    @property
+    def base_url(self) -> str:
+        return f"{self.scheme}://{self.host}:{self.port}"
 
 
 class ApiV1Prefix(BaseModel):
@@ -22,6 +28,10 @@ class ApiV1Prefix(BaseModel):
 class ApiPrefix(BaseModel):
     prefix: str = "/api"
     v1: ApiV1Prefix = ApiV1Prefix()
+
+    @property
+    def full_prefix(self) -> str:
+        return f"{self.prefix}{self.v1.prefix}"
 
 
 class DBDriver(StrEnum):
@@ -85,6 +95,10 @@ class Settings(BaseSettings):
         env_prefix="APP_CONFIG__",
         extra="ignore",
     )
+
+    @property
+    def api_v1_url(self) -> str:
+        return f"{self.run.base_url}{self.api.full_prefix}"
 
 
 settings = Settings()
