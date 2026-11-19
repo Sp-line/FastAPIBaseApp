@@ -1,5 +1,4 @@
 from pydantic import BaseModel
-from pydantic import HttpUrl
 from pydantic import PostgresDsn
 from pydantic import SecretStr
 from pydantic import computed_field
@@ -38,10 +37,6 @@ class TestDBConfig(BaseModel):
     driver: DBDriver = DBDriver.ASYNCPG
 
 
-class TestAPIConfig(BaseModel):
-    base_url: HttpUrl = HttpUrl("http://test")
-
-
 class DatabaseConfig(BaseModel):
     host: str
     port: int = 5432
@@ -75,11 +70,14 @@ class DatabaseConfig(BaseModel):
         )
 
 
+class TestConfig(BaseModel):
+    db: TestDBConfig = TestDBConfig()
+
+
 class Settings(BaseSettings):
     run: RunConfig = RunConfig()
     api: ApiPrefix = ApiPrefix()
-    test_db: TestDBConfig = TestDBConfig()
-    test_api: TestAPIConfig = TestAPIConfig()
+    test: TestConfig = TestConfig()
     db: DatabaseConfig
 
     model_config = SettingsConfigDict(
