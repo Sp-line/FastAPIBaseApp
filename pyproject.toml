@@ -12,6 +12,7 @@ dependencies = [
     "pydantic[email]>=2.14.3",
     "sqlalchemy[asyncio]>=2.1.8",
     "uvicorn[standard]>=0.54.0",
+    "uvloop>=0.21.0; sys_platform != 'win32'",
 ]
 
 [dependency-groups]

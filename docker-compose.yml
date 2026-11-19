@@ -15,7 +15,11 @@ services:
         condition: service_healthy
       migrations:
         condition: service_completed_successfully
-    command: [ "uv", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload" ]
+    command: [
+      "uv", "run", "--no-dev", "--no-sync",
+      "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload",
+      "--loop", "uvloop"
+    ]
     develop:
       watch:
         - action: sync
@@ -37,13 +41,8 @@ services:
     container_name: base_db
     env_file:
       - app/.env
-    environment:
-      POSTGRES_DB: ${APP_CONFIG__DB__NAME}
-      POSTGRES_USER: ${APP_CONFIG__DB__USER}
-      POSTGRES_PASSWORD: ${APP_CONFIG__DB__PASSWORD}
-      POSTGRES_PORT: ${APP_CONFIG__DB__PORT:-5432}
     ports:
-      - "${APP_CONFIG__DB__PORT:-5432}:5432"
+      - "5432:5432"
     volumes:
       - pg_data_storage:/var/lib/postgresql
     healthcheck:
@@ -61,7 +60,10 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    command: [ "uv", "run", "--no-dev", "alembic", "-c", "app/alembic.ini", "upgrade", "head" ]
+    command: [
+      "uv", "run", "--no-dev",
+      "alembic", "-c", "app/alembic.ini", "upgrade", "head"
+    ]
     restart: "no"
 
 volumes:
