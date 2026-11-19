@@ -1,4 +1,5 @@
-import uvicorn
+from granian import Granian
+from granian.constants import Interfaces
 
 from app.api import router
 from app.core.config import settings
@@ -8,9 +9,10 @@ app = create()
 app.include_router(router)
 
 if __name__ == "__main__":
-    uvicorn.run(
+    Granian(
         "app.main:app",
-        host=settings.run.host,
+        address=settings.run.host,
         port=settings.run.port,
+        interface=Interfaces.ASGI,
         reload=True,
-    )
+    ).serve()
