@@ -7,16 +7,15 @@ from dishka import AsyncContainer
 from dishka import Scope
 from dishka import make_async_container
 from dishka import provide
+from sqlalchemy.ext.asyncio import AsyncSession  # noqa: TC002
 
 from app.dependencies.infrastructure import InfrastructureProvider
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
 
-    from sqlalchemy.ext.asyncio import AsyncSession
 
-
-@pytest_asyncio.fixture(scope="function", loop_scope="session")
+@pytest_asyncio.fixture
 async def test_infrastructure_provider(
     db_session: AsyncSession,
 ) -> InfrastructureProvider:
@@ -28,7 +27,7 @@ async def test_infrastructure_provider(
     return TestInfrastructureProvider()
 
 
-@pytest_asyncio.fixture(scope="function", loop_scope="session")
+@pytest_asyncio.fixture
 async def dishka_container(
     test_infrastructure_provider: InfrastructureProvider,
 ) -> AsyncIterator[AsyncContainer]:

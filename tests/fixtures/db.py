@@ -27,7 +27,7 @@ def postgres_url() -> Iterator[str]:
         yield postgres.get_connection_url()
 
 
-@pytest_asyncio.fixture(scope="session", loop_scope="session")
+@pytest_asyncio.fixture(scope="session")
 async def test_engine(
     postgres_url: str,
 ) -> AsyncIterator[AsyncEngine]:
@@ -45,7 +45,7 @@ async def test_engine(
     await engine.dispose()
 
 
-@pytest_asyncio.fixture(scope="function", loop_scope="session")
+@pytest_asyncio.fixture
 async def db_session(test_engine: AsyncEngine) -> AsyncIterator[AsyncSession]:
     async with test_engine.connect() as conn:
         trans = await conn.begin()

@@ -3,7 +3,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
-import pytest_asyncio
 from httpx import ASGITransport
 from httpx import AsyncClient
 
@@ -23,7 +22,7 @@ def test_app(dishka_container: AsyncContainer) -> FastAPI:
     return app
 
 
-@pytest_asyncio.fixture(scope="function", loop_scope="session")
+@pytest.fixture
 async def async_client(test_app: FastAPI) -> AsyncIterator[AsyncClient]:
     transport = ASGITransport(app=test_app)
 
