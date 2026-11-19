@@ -1,7 +1,3 @@
-from enum import StrEnum
-from enum import auto
-from typing import Literal
-
 from pydantic import BaseModel
 from pydantic import HttpUrl
 from pydantic import PostgresDsn
@@ -10,9 +6,12 @@ from pydantic import computed_field
 from pydantic_settings import BaseSettings
 from pydantic_settings import SettingsConfigDict
 
+from app.constants.config import DBDriver
+from app.constants.config import URLScheme
+
 
 class RunConfig(BaseModel):
-    scheme: Literal["http", "https"] = "http"
+    scheme: URLScheme = URLScheme.HTTP
     host: str = "0.0.0.0"  # noqa: S104
     port: int = 8000
 
@@ -32,11 +31,6 @@ class ApiPrefix(BaseModel):
     @property
     def full_prefix(self) -> str:
         return f"{self.prefix}{self.v1.prefix}"
-
-
-class DBDriver(StrEnum):
-    ASYNCPG = auto()
-    PSYCOPG = auto()
 
 
 class TestDBConfig(BaseModel):
