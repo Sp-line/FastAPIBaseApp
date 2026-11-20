@@ -1,3 +1,7 @@
+[default_language_version]
+python = "python3.14"
+
+
 [[repos]]
 repo = "https://github.com/pre-commit/pre-commit-hooks"
 rev = "v6.0.0"
@@ -14,7 +18,7 @@ id = "trailing-whitespace"
 [[repos.hooks]]
 id = "mixed-line-ending"
 args = [
-    "--fix=lf",
+  "--fix=lf",
 ]
 
 
@@ -56,40 +60,32 @@ rev = "v0.17.5"
 
 
 [[repos.hooks]]
-id = "ruff"
+id = "ruff-check"
 args = [
-    "--fix",
+  "--fix",
 ]
 
 types_or = [
-    "python",
-    "pyi",
+  "python",
+  "pyi",
 ]
 
 
 [[repos.hooks]]
 id = "ruff-format"
 types_or = [
-    "python",
-    "pyi",
+  "python",
+  "pyi",
 ]
 
 
 [[repos]]
-repo = "https://github.com/pre-commit/mirrors-mypy"
-rev = "v2.4.1"
-
+repo = "local"
 
 [[repos.hooks]]
 id = "mypy"
-additional_dependencies = [
-    "fastapi",
-    "pydantic",
-    "pydantic-settings",
-    "sqlalchemy",
-    "dishka",
-    "pytest",
-    "pytest-asyncio",
-    "httpx",
-    "testcontainers",
-]
+name = "mypy"
+entry = "uv run --frozen mypy"
+language = "system"
+types = ["python"]
+exclude = "^app/alembic/"

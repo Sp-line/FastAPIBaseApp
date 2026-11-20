@@ -91,6 +91,7 @@ ignore = [
     "S311",
     "FIX002",
     "D1",
+    "COM812",
 ]
 
 
@@ -117,10 +118,6 @@ section-order = [
 
 known-local-folder = [
     "solutions",
-]
-
-
-no-lines-before = [
 ]
 
 
