@@ -135,3 +135,6 @@ ipython_config.py
 **/Thumbs.db
 **/ehthumbs.db
 **/Desktop.ini
+
+# Agents
+.claude/
