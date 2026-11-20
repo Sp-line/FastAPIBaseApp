@@ -63,7 +63,7 @@ addopts = [
 ]
 
 markers = [
-    "requires_db: tests that require a running PostgreSQL database and testcontainers",
+    "postgres: tests that require a running PostgreSQL database and testcontainers",
 ]
 
 asyncio_mode = "auto"
