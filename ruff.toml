@@ -95,7 +95,7 @@ ignore = [
 
 
 [lint.per-file-ignores]
-"tests/**/*.py" = ["S101"]
+"tests/**/*.py" = ["S101", "PLR2004"]
 
 
 [lint.flake8-tidy-imports]
