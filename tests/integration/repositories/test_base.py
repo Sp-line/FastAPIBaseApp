@@ -55,6 +55,44 @@ async def test_get_by_id__missing_id__returns_none(
     assert result is None
 
 
+@pytest.mark.parametrize(
+    ("obj_id", "expected"),
+    [(2, True), (999, False)],
+    ids=["existing_id", "missing_id"],
+)
+async def test_exists__id_lookup__returns_presence(
+    repository: QueryRepository[Widget],
+    db_session: AsyncSession,
+    *,
+    obj_id: int,
+    expected: bool,
+) -> None:
+    await seed(db_session, 1, 2, 3)
+
+    result = await repository.exists(obj_id)
+
+    assert result is expected
+
+
+async def test_count__rows_exist__returns_row_count(
+    repository: QueryRepository[Widget],
+    db_session: AsyncSession,
+) -> None:
+    await seed(db_session, 1, 2, 3)
+
+    result = await repository.count()
+
+    assert result == 3
+
+
+async def test_count__table_empty__returns_zero(
+    repository: QueryRepository[Widget],
+) -> None:
+    result = await repository.count()
+
+    assert result == 0
+
+
 async def test_get_all__unordered_rows__returns_rows_sorted_by_id(
     repository: QueryRepository[Widget],
     db_session: AsyncSession,

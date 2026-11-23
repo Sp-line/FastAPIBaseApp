@@ -30,6 +30,18 @@ def repository(session: AsyncMock) -> QueryRepository[Widget]:
     return QueryRepository(Widget, session)
 
 
+@pytest.mark.parametrize("for_update", [False, True])
+async def test_get_by_id__for_update_given__forwards_lock_option(
+    repository: QueryRepository[Widget],
+    session: AsyncMock,
+    *,
+    for_update: bool,
+) -> None:
+    await repository.get_by_id(7, for_update=for_update)
+
+    session.get.assert_awaited_once_with(Widget, 7, with_for_update=for_update)
+
+
 @pytest.mark.parametrize(
     "obj_ids",
     [[], (), set(), iter([])],
