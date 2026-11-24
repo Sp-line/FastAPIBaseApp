@@ -64,7 +64,7 @@ class RelatedObjectNotFoundError(ObjectError):
         )
 
 
-class DeleteConstraintError(DBError):
+class DeleteError(DBError):
     def __init__(self, table_name: str, referencing_table: str) -> None:
         self.table_name = table_name
         self.referencing_table = referencing_table
@@ -88,7 +88,7 @@ class ExclusionError(DBError):
         )
 
 
-class CheckConstraintError(DBError):
+class CheckError(DBError):
     def __init__(self, table_name: str, expression: str) -> None:
         self.table_name = table_name
         self.expression = expression
