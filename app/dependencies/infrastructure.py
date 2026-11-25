@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession  # noqa: TC002
 
 from app.core.config import settings
 from app.core.models.db import Database
+from app.repositories.uow import UnitOfWork
 
 
 class InfrastructureProvider(Provider):
@@ -20,9 +21,10 @@ class InfrastructureProvider(Provider):
             max_overflow=settings.db.max_overflow,
         )
 
-        yield db
-
-        await db.dispose()
+        try:
+            yield db
+        finally:
+            await db.dispose()
 
     @provide(scope=Scope.REQUEST)
     async def get_db_session(
@@ -31,3 +33,5 @@ class InfrastructureProvider(Provider):
     ) -> AsyncIterator[AsyncSession]:  # pragma: no cover
         async for session in db.session_getter():
             yield session
+
+    uow = provide(UnitOfWork, scope=Scope.REQUEST)
