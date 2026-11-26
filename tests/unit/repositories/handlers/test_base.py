@@ -8,38 +8,18 @@ from app.exceptions.db import CheckError
 from app.exceptions.db import UniqueFieldError
 from app.repositories.handlers.base import TableErrorHandler
 from app.repositories.handlers.dto import ConstraintMapping
+from tests.factories.constraint_mapping import build_unique_mapping
 from tests.factories.integrity_error import build_integrity_error
 
 UNIQUE = PostgresErrorCode.UNIQUE_VIOLATION
+
+
 CHECK = PostgresErrorCode.CHECK_VIOLATION
-
-
-def unique_mapping(
-    constraint_name: str = "uq_widgets_name",
-    code: PostgresErrorCode = UNIQUE,
-) -> ConstraintMapping:
-    return ConstraintMapping(
-        code,
-        constraint_name,
-        lambda: UniqueFieldError("widgets", "name"),
-    )
-
-
-@pytest.fixture
-def handler() -> TableErrorHandler:
-    return TableErrorHandler(
-        unique_mapping(),
-        ConstraintMapping(
-            CHECK,
-            "ck_widgets_positive",
-            lambda: CheckError("widgets", "id > 0"),
-        ),
-    )
 
 
 def test_init__duplicate_code_and_constraint__raises_value_error() -> None:
     with pytest.raises(ValueError, match="Duplicate constraint mapping") as exc_info:
-        TableErrorHandler(unique_mapping(), unique_mapping())
+        TableErrorHandler(build_unique_mapping(), build_unique_mapping())
 
     assert "uq_widgets_name" in str(exc_info.value)
 
@@ -47,82 +27,84 @@ def test_init__duplicate_code_and_constraint__raises_value_error() -> None:
 @pytest.mark.parametrize(
     "second",
     [
-        unique_mapping("uq_widgets_other"),
-        unique_mapping(code=PostgresErrorCode.EXCLUSION_VIOLATION),
+        build_unique_mapping("uq_widgets_other"),
+        build_unique_mapping(code=PostgresErrorCode.EXCLUSION_VIOLATION),
     ],
     ids=["same_code_other_constraint", "same_constraint_other_code"],
 )
 def test_init__mappings_differ_by_one_key_part__accepts_both(
     second: ConstraintMapping,
 ) -> None:
-    handler = TableErrorHandler(unique_mapping(), second)
+    table_error_handler = TableErrorHandler(build_unique_mapping(), second)
 
     with pytest.raises(UniqueFieldError):
-        handler.handle(build_integrity_error(second.error_code, "uq_widgets_name"))
+        table_error_handler.handle(
+            build_integrity_error(second.error_code, "uq_widgets_name")
+        )
 
 
 def test_handle__registered_constraint__raises_mapped_error_chained_to_original(
-    handler: TableErrorHandler,
+    table_error_handler: TableErrorHandler,
 ) -> None:
     original = build_integrity_error(CHECK, "ck_widgets_positive")
 
     with pytest.raises(CheckError) as exc_info:
-        handler.handle(original)
+        table_error_handler.handle(original)
 
     assert exc_info.value.__cause__ is original
 
 
 def test_handle__several_mappings__picks_the_matching_one(
-    handler: TableErrorHandler,
+    table_error_handler: TableErrorHandler,
 ) -> None:
     original = build_integrity_error(UNIQUE, "uq_widgets_name")
 
     with pytest.raises(UniqueFieldError):
-        handler.handle(original)
+        table_error_handler.handle(original)
 
 
 def test_handle__registered_constraint__calls_only_matching_factory_once() -> None:
     matching = MagicMock(return_value=UniqueFieldError("widgets", "name"))
     other = MagicMock(return_value=CheckError("widgets", "id > 0"))
-    handler = TableErrorHandler(
+    table_error_handler = TableErrorHandler(
         ConstraintMapping(UNIQUE, "uq_widgets_name", matching),
         ConstraintMapping(CHECK, "ck_widgets_positive", other),
     )
 
     with pytest.raises(UniqueFieldError):
-        handler.handle(build_integrity_error(UNIQUE, "uq_widgets_name"))
+        table_error_handler.handle(build_integrity_error(UNIQUE, "uq_widgets_name"))
 
     matching.assert_called_once_with()
     other.assert_not_called()
 
 
 def test_handle__registered_constraint__does_not_add_notes_to_original(
-    handler: TableErrorHandler,
+    table_error_handler: TableErrorHandler,
 ) -> None:
     original = build_integrity_error(UNIQUE, "uq_widgets_name")
 
     with pytest.raises(UniqueFieldError):
-        handler.handle(original)
+        table_error_handler.handle(original)
 
     assert not getattr(original, "__notes__", [])
 
 
 def test_handle__raw_string_sqlstate__is_resolved_to_error_code(
-    handler: TableErrorHandler,
+    table_error_handler: TableErrorHandler,
 ) -> None:
     original = build_integrity_error("23505", "uq_widgets_name")
 
     with pytest.raises(UniqueFieldError):
-        handler.handle(original)
+        table_error_handler.handle(original)
 
 
 def test_handle__unregistered_constraint__reraises_original_with_context_note(
-    handler: TableErrorHandler,
+    table_error_handler: TableErrorHandler,
 ) -> None:
     original = build_integrity_error(UNIQUE, "uq_widgets_unknown", "widgets")
 
     with pytest.raises(IntegrityError) as exc_info:
-        handler.handle(original)
+        table_error_handler.handle(original)
 
     assert exc_info.value is original
     assert original.__notes__ == [
@@ -134,12 +116,12 @@ def test_handle__unregistered_constraint__reraises_original_with_context_note(
 
 
 def test_handle__registered_name_with_other_error_code__is_treated_as_unregistered(
-    handler: TableErrorHandler,
+    table_error_handler: TableErrorHandler,
 ) -> None:
     original = build_integrity_error(CHECK, "uq_widgets_name")
 
     with pytest.raises(IntegrityError) as exc_info:
-        handler.handle(original)
+        table_error_handler.handle(original)
 
     assert exc_info.value is original
     assert "unregistered constraint" in original.__notes__[0]
@@ -207,12 +189,12 @@ def test_handle__no_mappings__reraises_original_integrity_error() -> None:
     ],
 )
 def test_handle__unparsable_error__reraises_original_with_reason_note(
-    handler: TableErrorHandler,
+    table_error_handler: TableErrorHandler,
     error: IntegrityError,
     expected_reason: str,
 ) -> None:
     with pytest.raises(IntegrityError) as exc_info:
-        handler.handle(error)
+        table_error_handler.handle(error)
 
     assert exc_info.value is error
     assert error.__notes__ == [
@@ -222,9 +204,11 @@ def test_handle__unparsable_error__reraises_original_with_reason_note(
 
 def test_handle__unparsable_error__does_not_call_any_factory() -> None:
     factory = MagicMock()
-    handler = TableErrorHandler(ConstraintMapping(UNIQUE, "uq_widgets_name", factory))
+    table_error_handler = TableErrorHandler(
+        ConstraintMapping(UNIQUE, "uq_widgets_name", factory)
+    )
 
     with pytest.raises(IntegrityError):
-        handler.handle(build_integrity_error(constraint_name=None))
+        table_error_handler.handle(build_integrity_error(constraint_name=None))
 
     factory.assert_not_called()

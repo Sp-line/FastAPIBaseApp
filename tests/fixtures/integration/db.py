@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool
 from testcontainers.community.postgres import PostgresContainer
 
+import tests.fakes.models  # noqa: F401
 from app.core.config import settings
 from app.core.models.base import Base
 

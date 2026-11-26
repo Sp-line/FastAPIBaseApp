@@ -1,0 +1,2 @@
+class BoomError(Exception):
+    pass

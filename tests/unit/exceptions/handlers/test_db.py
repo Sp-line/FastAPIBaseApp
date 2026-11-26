@@ -1,15 +1,9 @@
-import json
 import logging
-from collections.abc import Awaitable
-from collections.abc import Callable
-from typing import cast
-from unittest.mock import MagicMock
+from typing import TYPE_CHECKING
 
 import pytest
 from fastapi import FastAPI
-from fastapi import Request
 from fastapi import status
-from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 
 from app.constants.messages.db import DBErrorMessage
@@ -22,17 +16,12 @@ from app.exceptions.db import UniqueError
 from app.exceptions.db import UniqueFieldError
 from app.exceptions.handlers import db as handlers
 from tests.factories.integrity_error import build_integrity_error
+from tests.utils.responses import body_of
 
-type Handler = Callable[..., Awaitable[JSONResponse]]
+if TYPE_CHECKING:
+    from unittest.mock import MagicMock
 
-
-@pytest.fixture
-def request_stub() -> MagicMock:
-    return MagicMock(spec=Request)
-
-
-def body_of(response: JSONResponse) -> dict[str, str]:
-    return cast("dict[str, str]", json.loads(bytes(response.body)))
+    from tests.typedefs import ErrorHandler
 
 
 @pytest.mark.parametrize(
@@ -93,7 +82,7 @@ def body_of(response: JSONResponse) -> dict[str, str]:
 )
 async def test_db_handlers__db_error__returns_mapped_status_and_detail(
     request_stub: MagicMock,
-    handler: Handler,
+    handler: ErrorHandler,
     error: Exception,
     expected_status: int,
     expected_detail: str,
@@ -116,7 +105,7 @@ async def test_db_handlers__db_error__returns_mapped_status_and_detail(
 )
 async def test_db_handlers__error_with_internal_names__does_not_leak_them(
     request_stub: MagicMock,
-    handler: Handler,
+    handler: ErrorHandler,
     error: Exception,
 ) -> None:
     response = await handler(request_stub, error)
@@ -185,7 +174,7 @@ async def test_integrity_handler__integrity_error__does_not_leak_sql_details(
 )
 def test_register_db_exception_handlers__app_given__registers_handler_per_error_type(
     error_type: type[Exception],
-    handler: Handler,
+    handler: ErrorHandler,
 ) -> None:
     app = FastAPI()
 

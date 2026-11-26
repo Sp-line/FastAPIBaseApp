@@ -1,0 +1,3 @@
+BOOKING_LOWER = 1
+BOOKING_UPPER = 10
+SEED_EMAIL = "seed@example.com"
