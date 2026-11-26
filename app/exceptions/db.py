@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-type _NonEmptyFields = tuple[str, *tuple[str, ...]]
+type NonEmptyFields = tuple[str, *tuple[str, ...]]
 
 
 class DBError(Exception): ...
@@ -44,7 +44,7 @@ class UniqueFieldError(DBError):
 
 
 class UniqueError(DBError):
-    def __init__(self, table_name: str, fields: _NonEmptyFields) -> None:
+    def __init__(self, table_name: str, fields: NonEmptyFields) -> None:
         self.table_name = table_name
         self.fields = fields
 
@@ -77,7 +77,7 @@ class DeleteError(DBError):
 
 
 class ExclusionError(DBError):
-    def __init__(self, table_name: str, fields: _NonEmptyFields) -> None:
+    def __init__(self, table_name: str, fields: NonEmptyFields) -> None:
         self.table_name = table_name
         self.fields = fields
 
